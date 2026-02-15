@@ -2,23 +2,33 @@ const express = require('express');
 const dotenv = require('dotenv');
 const cors = require('cors');
 const fileUpload = require('express-fileupload');
+const os = require('os');
+const path = require('path');
 const connectDB = require('./config/db');
 
-// Load environment variables
 dotenv.config();
-
-// Connect to database
 connectDB();
 
 const app = express();
+app.set('trust proxy', 1);
 
-// Middleware
-app.use(cors());
+// CORS
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "https://cloud-kitchen-frontend-ten.vercel.app"
+  ],
+  credentials: true
+}));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Upload fix
 app.use(fileUpload({
   useTempFiles: true,
-  tempFileDir: '/tmp/'
+  tempFileDir: path.join(os.tmpdir(), 'uploads')
 }));
 
 // Routes
@@ -27,12 +37,10 @@ app.use('/api/orders', require('./routes/orderRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 
-// Root route
 app.get('/', (req, res) => {
   res.json({ message: 'Cloud Kitchen API is running...' });
 });
 
-// Error handling middleware
 app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).json({ message: 'Something went wrong!' });
